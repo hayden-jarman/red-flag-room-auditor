@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Red Flag Auditor</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+            background-color: #050505;
+        }
+        
+        .scan-line {
+            width: 100%;
+            height: 2px;
+            background: #FF3300;
+            opacity: 0.7;
+            box-shadow: 0 0 10px #FF3300;
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(300px); }
+            100% { transform: translateY(0); }
+        }
+
+        .crt-overlay {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .glitch-hover:hover {
+            text-shadow: 2px 0 #FF3300, -2px 0 #00FF41;
+        }
+    </style>
+</head>
+<body class="bg-[#050505] text-[#F2F2F2]">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icon Components (Lucide React) ---
+        const Scan = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
+        );
+        const Activity = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        );
+        const Crosshair = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+        );
+        const Terminal = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        );
+        const Eye = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        );
+        const Zap = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        );
+        const FileWarning = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 13v4"/><path d="M12 21h.01"/></svg>
+        );
+
+        // --- Main Component ---
+        const RedFlagAuditor = () => {
+            const [scanned, setScanned] = useState(false);
+            const [scanProgress, setScanProgress] = useState(0);
+
+            // Simulation of the scanning process for the Hero section
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setScanProgress((prev) => (prev + 1) % 100);
+                }, 50);
+                return () => clearInterval(interval);
+            }, []);
+
+            return (
+                <div className="min-h-screen bg-[#050505] text-[#F2F2F2] font-mono selection:bg-[#00FF41] selection:text-black overflow-x-hidden">
+                    {/* CRT Overlay Effect */}
+                    <div className="fixed inset-0 crt-overlay z-50 pointer-events-none opacity-20"></div>
+
+                    {/* Navigation / Header */}
+                    <header className="fixed top-0 w-full z-40 bg-[#050505]/90 border-b border-[#333] backdrop-blur-sm">
+                        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-[#FF3300]">
+                                <Scan className="w-5 h-5" />
+                                <span className="font-bold tracking-widest text-sm">RFA // SYSTEM_ONLINE</span>
+                            </div>
+                            <div className="flex gap-4 text-xs tracking-widest text-[#555]">
+                                <span>V 1.0.4</span>
+                                <span className="text-[#00FF41]">SECURE_CONNECTION</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* 1. HERO SECTION */}
+                    <section className="pt-32 pb-20 px-6 relative border-b border-[#222]">
+                        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+                            
+                            {/* Copy Side */}
+                            <div className="space-y-8 z-10">
+                                <div className="inline-block px-2 py-1 border border-[#FF3300] text-[#FF3300] text-xs font-bold tracking-[0.2em] bg-[#FF3300]/10">
+                                    CRITICAL FAILURE IMMINENT
+                                </div>
+                                <h1 className="text-4xl md:text-6xl font-bold leading-none tracking-tighter uppercase glitch-hover transition-all">
+                                    Stop Ghosting Your Social Life By Ghosting Your Apartment.
+                                </h1>
+                                <p className="text-[#888] text-lg max-w-xl leading-relaxed">
+                                    Most men are living in a <span className="text-[#F2F2F2] border-b border-[#FF3300]">"Vibe Minefield."</span> One mattress-on-the-floor or one visible RGB strip is enough to trigger a total social rejection. Defuse the bomb before you host.
+                                </p>
+                                
+                                <a 
+                                    href="https://ai.studio/apps/drive/1irVJLZ9VemqZIQPJl_9g1iYaA16zVW17?fullscreenApplet=true"
+                                    className="group relative inline-block px-8 py-4 bg-[#00FF41] text-black font-bold tracking-widest uppercase hover:bg-[#00cc33] transition-colors overflow-hidden"
+                                >
+                                    <span className="relative z-10 flex items-center gap-2">
+                                        <Crosshair className="w-5 h-5" />
+                                        [ INITIALIZE RISK ASSESSMENT ]
+                                    </span>
+                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                                </a>
+                            </div>
+
+                            {/* Visual Side: The Scanner */}
+                            <div className="relative border border-[#333] bg-[#0a0a0a] p-1 h-[400px] w-full overflow-hidden group">
+                                <div className="absolute top-4 left-4 text-[#FF3300] text-xs flex gap-2">
+                                    <Activity className="w-4 h-4 animate-pulse" />
+                                    SCANNING TARGET...
+                                </div>
+                                
+                                {/* Simulated Room Wireframe (SVG) */}
+                                <div className="absolute inset-0 flex items-center justify-center opacity-30">
+                                    <svg viewBox="0 0 200 200" className="w-3/4 h-3/4 stroke-[#F2F2F2] fill-none stroke-1">
+                                        <rect x="50" y="80" width="100" height="60" /> {/* Bed */}
+                                        <rect x="20" y="100" width="20" height="40" /> {/* Side table */}
+                                        <path d="M50 80 L60 60 L140 60 L150 80" /> {/* Pillow area */}
+                                        <rect x="120" y="150" width="50" height="10" /> {/* Pizza boxes */}
+                                        <circle cx="100" cy="40" r="10" /> {/* Light */}
+                                    </svg>
+                                </div>
+
+                                {/* Detected Objects Overlays */}
+                                <div className="absolute top-[45%] left-[60%] border border-[#FF3300] bg-[#FF3300]/10 px-2 py-1 text-[#FF3300] text-[10px] font-bold">
+                                    ! PIZZA_STACK_DETECTED
+                                </div>
+                                <div className="absolute top-[30%] left-[20%] border border-[#FF3300] bg-[#FF3300]/10 px-2 py-1 text-[#FF3300] text-[10px] font-bold">
+                                    ! NO_FRAME_DETECTED
+                                </div>
+
+                                {/* The Scan Line */}
+                                <div className="scan-line absolute top-0 left-0"></div>
+                                
+                                {/* Scan Grid */}
+                                <div className="absolute inset-0 bg-[linear-gradient(rgba(0,255,65,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,255,65,0.03)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* 2. THE CONFLICT (The Graveyard) */}
+                    <section className="py-24 border-b border-[#222]">
+                        <div className="max-w-4xl mx-auto px-6 text-center">
+                            <div className="mb-12 flex justify-center">
+                                <div className="relative w-64 h-64">
+                                    {/* Circular Gauge */}
+                                    <svg className="w-full h-full transform -rotate-90">
+                                        <circle cx="128" cy="128" r="120" stroke="#222" strokeWidth="12" fill="none" />
+                                        <circle 
+                                            cx="128" cy="128" r="120" 
+                                            stroke="#FF3300" strokeWidth="12" fill="none" 
+                                            strokeDasharray="753" 
+                                            strokeDashoffset="640" 
+                                            className="transition-all duration-1000 ease-out"
+                                        />
+                                    </svg>
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                        <span className="text-6xl font-bold text-[#FF3300]">15%</span>
+                                        <span className="text-[#FF3300] text-xs tracking-widest mt-2 uppercase">Score: Critical</span>
+                                        <span className="bg-[#FF3300] text-black text-[10px] font-bold px-2 py-1 mt-2">HOSTING PROHIBITED</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h2 className="text-3xl font-bold mb-6 text-[#F2F2F2]">
+                                THE "DORM ROOM" CEILING
+                            </h2>
+                            <p className="text-[#888] text-lg leading-relaxed max-w-2xl mx-auto">
+                                Your space is a loud broadcast of your internal systems. If your walls are barren and your lighting is "Clinical Blue," you aren't being a minimalist—you're being a <span className="text-[#F2F2F2]">ghost in your own home</span>. Every "Red Flag" is a social tax you can't afford to pay.
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* 3. THE MECHANISM (Bento Grid) */}
+                    <section className="py-24 bg-[#080808] border-b border-[#222]">
+                        <div className="max-w-7xl mx-auto px-6">
+                            <div className="flex items-center gap-4 mb-12 border-b border-[#333] pb-4">
+                                <Terminal className="text-[#00FF41]" />
+                                <h3 className="text-xl font-bold tracking-widest text-[#00FF41]">SYSTEM_ARCHITECTURE</h3>
+                            </div>
+
+                            <div className="grid md:grid-cols-3 gap-6">
+                                {/* Card 1 */}
+                                <div className="border border-[#333] bg-[#050505] p-6 hover:border-[#00FF41] transition-colors group relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+                                        <Eye className="text-[#00FF41]" />
+                                    </div>
+                                    <h4 className="text-[#F2F2F2] font-bold mb-4 flex items-center gap-2">
+                                        <span className="text-[#00FF41]">01.</span> VIBE PHYSICS ENGINE
+                                    </h4>
+                                    <p className="text-[#666] text-sm leading-relaxed mb-4">
+                                        Multimodal object recognition scans for "NPC Energy" violations (gaming chairs, empty liquor bottles, towels-as-curtains).
+                                    </p>
+                                    <div className="h-1 w-full bg-[#111] mt-auto">
+                                        <div className="h-full bg-[#00FF41] w-3/4"></div>
+                                    </div>
+                                </div>
+
+                                {/* Card 2 */}
+                                <div className="border border-[#333] bg-[#050505] p-6 hover:border-[#00FF41] transition-colors group relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+                                        <Zap className="text-[#00FF41]" />
+                                    </div>
+                                    <h4 className="text-[#F2F2F2] font-bold mb-4 flex items-center gap-2">
+                                        <span className="text-[#00FF41]">02.</span> ATMOSPHERIC SENSORS
+                                    </h4>
+                                    <p className="text-[#666] text-sm leading-relaxed mb-4">
+                                        AI analysis of color temperature (K) and acoustic dampening. It detects if your room feels like a hospital or a home.
+                                    </p>
+                                    <div className="h-1 w-full bg-[#111] mt-auto">
+                                        <div className="h-full bg-[#00FF41] w-1/2"></div>
+                                    </div>
+                                </div>
+
+                                {/* Card 3 */}
+                                <div className="border border-[#333] bg-[#050505] p-6 hover:border-[#00FF41] transition-colors group relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+                                        <FileWarning className="text-[#00FF41]" />
+                                    </div>
+                                    <h4 className="text-[#F2F2F2] font-bold mb-4 flex items-center gap-2">
+                                        <span className="text-[#00FF41]">03.</span> CORRECTION NOTICES
+                                    </h4>
+                                    <p className="text-[#666] text-sm leading-relaxed mb-4">
+                                        Generates a prioritized, rental-friendly checklist of tactical interventions. No mood boards. Just a "To-Do" list for social survival.
+                                    </p>
+                                    <div className="h-1 w-full bg-[#111] mt-auto">
+                                        <div className="h-full bg-[#00FF41] w-full"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="py-8 text-center text-[#444] text-xs border-t border-[#222]">
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <div>RFA © 2024 // ALL RIGHTS RESERVED</div>
+                            <div className="flex gap-4">
+                                <span className="hover:text-[#00FF41] cursor-pointer">PRIVACY_PROTOCOL</span>
+                                <span className="hover:text-[#00FF41] cursor-pointer">TERMS_OF_ENGAGEMENT</span>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<RedFlagAuditor />);
+    </script>
+</body>
+</html>
